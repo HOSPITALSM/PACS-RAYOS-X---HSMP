@@ -255,7 +255,7 @@ n
 .viewer{height:calc(100vh - 76px);min-height:0;overflow:hidden}
 .viewer .image{flex:1 1 auto;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;background:#040a0e;touch-action:none;overscroll-behavior:contain}
 .viewer .xray{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border-radius:14px;background:#050b0f;display:grid;place-items:center;overflow:hidden;box-shadow:none}
-.viewer .xray img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;transform-origin:center center;user-select:none;-webkit-user-drag:none;cursor:grab;will-change:transform,filter}
+.viewer .xray img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block;transform-origin:center center;user-select:none;-webkit-user-drag:none;cursor:grab;will-change:auto}
 .viewer .xray img:active{cursor:grabbing}
 .tools{height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px;border-top:1px solid var(--line);background:#071116;flex:0 0 44px}
 .tool{width:38px;height:34px;border:1px solid var(--line);border-radius:8px;background:#0e1d24;color:var(--text);font-weight:700}
@@ -329,7 +329,7 @@ n
   user-select:none;
   -webkit-user-drag:none;
   transform-origin:center center;
-  will-change:transform,filter;
+  will-change:auto;
 }
 .viewer .image{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;overscroll-behavior:contain}
 .viewer .xray{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -987,8 +987,8 @@ body.pacs-viewer-fullscreen .viewer .xray{
   display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;
 }
 body.pacs-viewer-fullscreen .viewer .xray img{
-  width:auto!important;height:100%!important;max-width:none!important;max-height:none!important;
-  object-fit:contain!important;object-position:center center!important;touch-action:none!important;
+  width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;
+  flex:0 0 auto!important;object-fit:fill!important;object-position:center center!important;touch-action:none!important;
 }
 body.pacs-viewer-fullscreen .viewer .tools{
   position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
@@ -1122,6 +1122,29 @@ window.pacsFinishSplash=function(){
 setTimeout(()=>window.pacsFinishSplash(),12000);
 </script>
 
+
+<style id="pacs-native-resolution-fix">
+/* V93 — el visor conserva las dimensiones intrínsecas del JPG.
+   El ajuste a pantalla y el zoom se aplican al archivo completo, no a una
+   versión previamente encajada en el tamaño del panel. */
+.viewer .xray{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+}
+.viewer .xray img{
+  width:auto!important;
+  height:auto!important;
+  max-width:none!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  object-fit:fill!important;
+  object-position:center center!important;
+  image-rendering:auto!important;
+  will-change:auto!important;
+}
+</style>
 </head>
 <body class="auth-booting">
 <div id="pacsBootSplash" role="status" aria-label="Abriendo PACS HSMP"><img src="./icons/icon-logo-512.png" alt="Hospital San Martín de Pangoa"></div>
@@ -1298,6 +1321,7 @@ PACS.state = {
   patientGroups: [],
   addGroups: [],
   scale: 1,
+  viewerFitPending: true,
   panX: 0,
   panY: 0,
   rotation: 0,
@@ -2713,10 +2737,11 @@ PACS.app = {
         <button type="button" class="viewer-fullscreen-close" data-action="fullscreen-exit" aria-label="Salir de pantalla completa" title="Salir">×</button>
         <div class="mobile-patient-context"><div class="mp-main"><div class="mp-name">${p?icon+" "+p.name:"Ningún paciente"}</div><div class="mp-sub">${study?`${study.study} · ${study.date}`:"Selecciona un paciente"}</div></div><div class="mp-count">${PACS.data.studyCount(study)?`${st.selectedImage}/${PACS.data.studyCount(study)}`:""}</div></div>
         <div class="vh"><b>${study?.study||"VISOR DE IMÁGENES"}</b><span>${PACS.data.studyCount(study)?`${st.selectedImage} / ${PACS.data.studyCount(study)}`:""}</span></div>
-        <div class="image" id="image"><div class="xray">${currentUrl?`<img src="${currentUrl}" alt="Imagen médica" draggable="false" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center center;transform:translate(${st.panX}px,${st.panY}px) scale(${st.scale}) rotate(${st.rotation}deg);filter: brightness(${st.brightness/100}) contrast(${st.contrast/100});cursor:${st.panMode?"grab":"default"}">`:(study&&PACS.data.studyCount(study)?`<div class="viewer-empty"><div class="viewer-spinner"></div><strong>Cargando imagen</strong><span>La radiografía se solicita solo cuando la visualizas.</span></div>`:`<div class="viewer-empty"><strong>${p?"Selecciona un estudio":"Selecciona un paciente"}</strong><span>${p?"Elige un estudio del historial para visualizar sus imágenes.":"Busca o selecciona un paciente para comenzar."}</span></div>`)}</div></div>
+        <div class="image" id="image"><div class="xray">${currentUrl?`<img src="${currentUrl}" alt="Imagen médica" draggable="false" style="width:auto;height:auto;max-width:none;max-height:none;object-fit:fill;object-position:center center;flex:0 0 auto;cursor:${st.panMode?"grab":"default"}">`:(study&&PACS.data.studyCount(study)?`<div class="viewer-empty"><div class="viewer-spinner"></div><strong>Cargando imagen</strong><span>La radiografía se solicita solo cuando la visualizas.</span></div>`:`<div class="viewer-empty"><strong>${p?"Selecciona un estudio":"Selecciona un paciente"}</strong><span>${p?"Elige un estudio del historial para visualizar sus imágenes.":"Busca o selecciona un paciente para comenzar."}</span></div>`)}</div></div>
         <div class="tools" aria-label="Herramientas del visor">
           <button type="button" class="tool" data-tool="zoom-out" title="Alejar">−</button>
           <button type="button" class="tool" data-tool="zoom-in" title="Acercar">＋</button>
+          <button type="button" class="tool" data-tool="native-size" title="Tamaño nativo: 1 píxel de imagen por píxel de pantalla">1:1</button>
           <button type="button" class="tool" data-tool="pan" title="Mano: mover imagen">✋</button>
           <button type="button" class="tool" data-tool="rotate-left" title="Girar a la izquierda">↶</button>
           <button type="button" class="tool" data-tool="rotate-right" title="Girar a la derecha">↷</button>
@@ -2725,7 +2750,7 @@ PACS.app = {
           <button type="button" class="tool" data-tool="contrast-up" title="Subir contraste">◓</button>
           <button type="button" class="tool" data-tool="window-down" title="Menos penetración / más clara">☼−</button>
           <button type="button" class="tool" data-tool="window-up" title="Más penetración / más oscura">☼+</button>
-          <button type="button" class="tool" data-tool="reset" title="Imagen original / restablecer">↩</button>
+          <button type="button" class="tool" data-tool="reset" title="Ajustar a pantalla / restablecer herramientas">↩</button>
           <button type="button" class="tool" data-action="fullscreen" title="Pantalla completa">⛶</button>
         </div>
         <div class="thumbs">${thumb}</div>
@@ -2754,6 +2779,14 @@ PACS.app = {
     if(st.role==="viewer" && st.deviceStatus==="approved") PACS.devices.startHeartbeat();
     if(st.role==="admin") setTimeout(()=>PACS.devices.refreshAdminBadge(),0);
     this.applyViewerTransform();
+    const viewerImage=document.querySelector("#image .xray img");
+    if(viewerImage && st.viewerFitPending){
+      const fitAfterLoad=()=>{
+        if(st.viewerFitPending && viewerImage.isConnected) this.fitViewerToWindow();
+      };
+      if(viewerImage.complete && viewerImage.naturalWidth>0) fitAfterLoad();
+      else viewerImage.addEventListener("load",fitAfterLoad,{once:true});
+    }
     this.bindMobileControls();
   },
   bindMobileControls(){
@@ -2819,26 +2852,53 @@ PACS.app = {
     Object.assign(PACS.state,{
       scale:1,panX:0,panY:0,rotation:0,
       brightness:100,contrast:100,invert:false,windowLevel:0,
-      panMode:true,isDraggingImage:false
+      panMode:true,isDraggingImage:false,viewerFitPending:true
     });
+    this.applyViewerTransform();
+  },
+  fitViewerToWindow(){
+    const img=document.querySelector("#image .xray img");
+    const frame=document.getElementById("image");
+    if(!img||!frame||!img.naturalWidth||!img.naturalHeight)return false;
+    const rotated=Math.abs(PACS.state.rotation%180)===90;
+    const imageWidth=rotated?img.naturalHeight:img.naturalWidth;
+    const imageHeight=rotated?img.naturalWidth:img.naturalHeight;
+    const fit=Math.min(frame.clientWidth/imageWidth,frame.clientHeight/imageHeight);
+    if(!Number.isFinite(fit)||fit<=0)return false;
+    Object.assign(PACS.state,{scale:fit,panX:0,panY:0,viewerFitPending:false});
+    this.applyViewerTransform();
+    return true;
+  },
+  viewerNativeSize(){
+    const img=document.querySelector("#image .xray img");
+    if(!img||!img.naturalWidth||!img.naturalHeight)return;
+    Object.assign(PACS.state,{scale:1,panX:0,panY:0,viewerFitPending:false});
     this.applyViewerTransform();
   },
   clampPan(){
     const frame=document.getElementById("image");
-    if(!frame)return;
-    const maxX=frame.clientWidth*1.5;
-    const maxY=frame.clientHeight*1.5;
-    PACS.state.panX=Math.max(-maxX,Math.min(maxX,PACS.state.panX));
-    PACS.state.panY=Math.max(-maxY,Math.min(maxY,PACS.state.panY));
+    const img=document.querySelector("#image .xray img");
+    if(!frame||!img||!img.naturalWidth||!img.naturalHeight)return;
+    const s=PACS.state;
+    const rotated=Math.abs(s.rotation%180)===90;
+    const scaledWidth=(rotated?img.naturalHeight:img.naturalWidth)*s.scale;
+    const scaledHeight=(rotated?img.naturalWidth:img.naturalHeight)*s.scale;
+    const maxX=Math.max(0,(scaledWidth-frame.clientWidth)/2);
+    const maxY=Math.max(0,(scaledHeight-frame.clientHeight)/2);
+    s.panX=Math.max(-maxX,Math.min(maxX,s.panX));
+    s.panY=Math.max(-maxY,Math.min(maxY,s.panY));
   },
   applyViewerTransform(){
     const img=document.querySelector("#image .xray img");
     if(!img)return;
     this.clampPan();
     const s=PACS.state;
-    img.style.transform=`translate(${s.panX}px, ${s.panY}px) scale(${s.scale}) rotate(${s.rotation}deg)`;
-    const invert=s.invert?1:0;
-    img.style.filter=` brightness(${s.brightness/100}) contrast(${s.contrast/100}) invert(${invert})`;
+    const hasTransform=Math.abs(s.scale-1)>0.0001||Math.abs(s.panX)>0.01||Math.abs(s.panY)>0.01||Math.abs(s.rotation%360)>0.01;
+    if(hasTransform) img.style.transform=`translate(${s.panX}px, ${s.panY}px) scale(${s.scale}) rotate(${s.rotation}deg)`;
+    else img.style.removeProperty("transform");
+    const hasToneChange=s.brightness!==100||s.contrast!==100||s.invert;
+    if(hasToneChange) img.style.filter=`brightness(${s.brightness/100}) contrast(${s.contrast/100}) invert(${s.invert?1:0})`;
+    else img.style.removeProperty("filter");
     img.style.cursor=s.panMode?"grab":"default";
     document.querySelectorAll(".tool[data-tool]").forEach(b=>{
       const active =
@@ -2849,7 +2909,7 @@ PACS.app = {
   },
   viewerZoom(factor,centerX=null,centerY=null){
     const s=PACS.state, old=s.scale;
-    const next=Math.max(0.25,Math.min(6,old*factor));
+    const next=Math.max(0.02,Math.min(20,old*factor));
     if(Math.abs(next-old)<0.001)return;
     if(centerX!=null&&centerY!=null){
       const frame=document.getElementById("image");
@@ -2936,7 +2996,7 @@ PACS.app = {
     const start=PACS.state.pinchStartDistance||1;
     const factor=this.touchDistance(e.touches)/start;
     const old=PACS.state.scale;
-    const next=Math.max(0.25,Math.min(6,PACS.state.pinchStartScale*factor));
+    const next=Math.max(0.02,Math.min(20,PACS.state.pinchStartScale*factor));
     if(Math.abs(next-old)<0.002)return;
 
     const centerX=(e.touches[0].clientX+e.touches[1].clientX)/2;
@@ -3024,12 +3084,9 @@ PACS.app = {
     if(imageBtn){
       e.preventDefault();
       const thumbStudy=Number(imageBtn.dataset.thumbStudyIndex);
-      const oldStudy=PACS.state.selectedStudyIndex;
       if(Number.isInteger(thumbStudy) && thumbStudy>=0)PACS.state.selectedStudyIndex=thumbStudy;
       PACS.state.selectedImage=Number(imageBtn.dataset.imageIndex);
-      if(oldStudy!==PACS.state.selectedStudyIndex){
-        Object.assign(PACS.state,{scale:1,panX:0,panY:0,rotation:0,brightness:100,contrast:100,invert:false,windowLevel:0,panMode:true,isDraggingImage:false});
-      }
+      this.resetViewer();
       this.render();
       PACS.data.hydrateImages(PACS.data.currentStudy())
         .then(()=>this.render())
@@ -3040,6 +3097,7 @@ PACS.app = {
       e.preventDefault();
       if(tool==="zoom-out")this.viewerZoom(0.85);
       else if(tool==="zoom-in")this.viewerZoom(1.18);
+      else if(tool==="native-size")this.viewerNativeSize();
       else if(tool==="pan"){PACS.state.panMode=!PACS.state.panMode;this.applyViewerTransform();}
       else if(tool==="rotate-left")this.rotateLeft();
       else if(tool==="rotate-right")this.rotateRight();
@@ -3048,7 +3106,7 @@ PACS.app = {
       else if(tool==="contrast-up")this.adjustContrast(10);
       else if(tool==="window-down")this.adjustWindow(-10);
       else if(tool==="window-up")this.adjustWindow(10);
-      else if(tool==="reset")this.resetViewer();
+      else if(tool==="reset"){this.resetViewer();this.fitViewerToWindow();}
       return;
     }
 
