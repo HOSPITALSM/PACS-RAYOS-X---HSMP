@@ -1227,9 +1227,8 @@ setTimeout(()=>window.pacsFinishSplash(),12000);
 </div></div>
 
 <div id="noticeModal" class="modal-bg"><div class="modal notice-modal" role="dialog" aria-modal="true" aria-labelledby="noticeTitle">
-<div class="mh" style="justify-content:center"><b id="noticeTitle" class="notice-title">⚠️ IMPORTANTE</b></div>
-<p class="notice-text">EN CASO DE OBSERVACIONES O SUGERENCIAS CON RESPECTO A LOS ESTUDIOS O LA PLATAFORMA, ACERCARSE AL ÁREA DE RAYOS X.</p>
-<p class="notice-thanks">GRACIAS</p>
+<div class="mh"><b id="noticeTitle" class="notice-title">IMPORTANTE</b><button class="close" data-action="notice-close" aria-label="Cerrar aviso">×</button></div>
+<p class="notice-text">A PARTIR DEL 10 DE DICIEMBRE DE 2026 LAS IMÁGENES SE VISUALIZARÁN EN EL PACS DEL NUEVO HOSPITAL.</p>
 <div class="modal-actions notice-actions"><button class="btn" data-action="notice-close">ENTENDIDO</button></div>
 </div></div>
 
@@ -2602,8 +2601,7 @@ PACS.app = {
     }
   },
   openNotice(){
-    // Aviso de inicio desactivado a solicitud del administrador.
-    return;
+    PACS.ui.openModal("noticeModal");
   },
   home(){
     document.getElementById("root").innerHTML=`<div class="screen"><div class="center"><img src="DXLOGO.png" class="logo-inicio" alt="Logo"><h1>HOSPITAL SAN MARTIN DE PANGOA</h1><p>DIAGNÓSTICO POR IMAGEN</p><button class="btn" data-action="login-open">Iniciar sesión</button></div></div>`;
